@@ -15,8 +15,8 @@ final class Ledger: ObservableObject {
     private var bookmark: Data?
     private var pending = false
 
-    init() {
-        file = URL.applicationSupportDirectory.appendingPathComponent("Ledger.json")
+    init(file: URL = URL.applicationSupportDirectory.appendingPathComponent("Ledger.json")) {
+        self.file = file
         writer = UUID(uuidString: defaults.string(forKey: "writer") ?? "") ?? UUID()
         defaults.set(writer.uuidString, forKey: "writer")
         bookmark = defaults.data(forKey: "bookmark")

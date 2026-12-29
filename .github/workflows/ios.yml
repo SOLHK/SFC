@@ -11,7 +11,9 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -20,7 +22,7 @@ jobs:
       - name: Test ledger and two writers
         run: |
           xcodebuild -version
-          swiftc SFC/Ledger.swift Tests/main.swift -o "$RUNNER_TEMP/check"
+          swiftc SFC/Ledger.swift SFC/Store.swift Tests/main.swift -o "$RUNNER_TEMP/check"
           "$RUNNER_TEMP/check" "$RUNNER_TEMP/Ledger.json"
       - name: Build arm64 IPA
         run: |

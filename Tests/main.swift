@@ -9,6 +9,26 @@ for s in ["", ".", "-2", "0", "0.001", "5..3", "abc", "10000000", "1e5"] { preco
 precondition(digits(-305) == "−3.05" && digits(300, short: true) == "3")
 precondition(Totals([]).perKM == nil)
 let ride = Entry(kind: .ride, cents: 5230, distance: 2130, date: Date(), note: "测试")
+try MainActor.assumeIsolated {
+    let url = folder.appendingPathComponent("local/Ledger.json")
+    let initial = Ledger(file: url)
+    precondition(initial.loadingError == nil && initial.entries.isEmpty)
+    try initial.save(ride, replacing: nil)
+    let reopened = Ledger(file: url)
+    precondition(reopened.entries == [ride])
+    let changed = ride.updated(kind: .ride, cents: 9000, distance: 3025, date: Date(), note: "改价")
+    try reopened.save(changed, replacing: ride)
+    let edited = Ledger(file: url)
+    precondition(edited.entries == [changed])
+    do {
+        try edited.save(ride.deleted(), replacing: ride)
+        fatalError("Stale edit accepted")
+    } catch BookError.conflict {}
+    try edited.save(changed.deleted(), replacing: changed)
+    let final = Ledger(file: url)
+    precondition(final.loadingError == nil && final.entries.isEmpty)
+    print("PASS: new local book, save, reopen, edit, stale edit rejection, delete, reopen")
+}
 var a = Book(), b = Book()
 a.accept(ride)
 for k in Kind.allCases.dropFirst() {
