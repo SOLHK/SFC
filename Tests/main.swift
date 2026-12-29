@@ -1,0 +1,54 @@
+import Foundation
+
+let fm = FileManager.default
+let folder = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+defer { try? fm.removeItem(at: folder) }
+precondition(units("0.01") == 1 && units("12.3") == 1230 && units("1,23") == 123)
+for s in ["", ".", "-2", "0", "0.001", "5..3", "abc", "10000000", "1e5"] { precondition(units(s) == nil) }
+precondition(digits(-305) == "−3.05" && digits(300, short: true) == "3")
+precondition(Totals([]).perKM == nil)
+let ride = Entry(kind: .ride, cents: 5230, distance: 2130, date: Date(), note: "测试")
+var a = Book(), b = Book()
+a.accept(ride)
+for k in Kind.allCases.dropFirst() {
+    b.accept(Entry(kind: k, cents: 100, distance: 0, date: Date()))
+}
+let idA = UUID(), idB = UUID()
+a = try FolderSync.exchange(a, in: folder, writer: idA)
+b = try FolderSync.exchange(b, in: folder, writer: idB)
+a = try FolderSync.exchange(a, in: folder, writer: idA)
+precondition(a == b && a.visible.count == 9)
+let totals = Totals(a.visible)
+precondition(totals.count == 1 && totals.income == 5230 && totals.expense == 800)
+precondition(totals.distance == 2130 && totals.net == 4430 && totals.perKM == 246 && totals.costs.count == 8)
+let edit = ride.updated(kind: .ride, cents: 8888, distance: 3210, date: Date(), note: "")
+a.accept(edit)
+a = try FolderSync.exchange(a, in: folder, writer: idA)
+b = try FolderSync.exchange(b, in: folder, writer: idB)
+precondition(Totals(b.visible).income == 8888 && a == b)
+b.accept(edit.deleted())
+b = try FolderSync.exchange(b, in: folder, writer: idB)
+a.accept(edit.updated(kind: .ride, cents: 5000, distance: 3000, date: Date(), note: ""))
+a = try FolderSync.exchange(a, in: folder, writer: idA)
+precondition(a == b && a.visible.count == 8 && Totals(a.visible).net == -800)
+let broken = folder.appendingPathComponent("SFC-\(UUID().uuidString).json")
+try Data("bad".utf8).write(to: broken)
+do {
+    _ = try FolderSync.exchange(a, in: folder, writer: idA)
+    fatalError("Unreadable book was ignored")
+} catch is DecodingError {}
+print("PASS: fixed point, all categories, totals, disk, two writers, edit, deletion, damaged file")
+if CommandLine.arguments.count > 1 {
+    var sample = Book()
+    let start = Calendar.current.startOfDay(for: Date())
+    let fixtures: [(Kind, Int, Int, Int)] = [
+        (.breakfast, 950, 0, 435), (.ride, 5200, 2440, 485), (.ride, 3860, 1720, 551),
+        (.charge, 3270, 0, 610), (.ride, 6800, 3120, 679), (.lunch, 1800, 0, 723),
+        (.ride, 4280, 1930, 807), (.ride, 5520, 2610, 920)
+    ]
+    for (k, c, km, minutes) in fixtures {
+        sample.accept(Entry(kind: k, cents: c, distance: km, date: start.addingTimeInterval(Double(minutes * 60))))
+    }
+    try sample.write(URL(fileURLWithPath: CommandLine.arguments[1]))
+}
