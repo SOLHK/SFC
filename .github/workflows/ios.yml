@@ -9,6 +9,10 @@ on:
         description: Run only the iPhone preview on iOS 18
         type: boolean
         default: false
+      focus:
+        description: Limit preview to order entry and statistics
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -78,6 +82,8 @@ jobs:
           xcrun simctl boot "$device"
           xcrun simctl bootstatus "$device" -b
       - name: Capture screens
+        env:
+          FOCUS: ${{ inputs.focus }}
         run: bash Tests/simulator.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()

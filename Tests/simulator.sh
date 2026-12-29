@@ -9,15 +9,16 @@ capture() {
   xcrun simctl io "$device" screenshot "screenshots/$1.png"
   xcrun simctl terminate "$device" "$id"
 }
-capture empty 12
+if [[ "$FOCUS" != true ]]; then capture empty 25; fi
 data=$(xcrun simctl get_app_container "$device" "$id" data)
 mkdir -p "$data/Library/Application Support"
 cp "$RUNNER_TEMP/Ledger.json" "$data/Library/Application Support/"
-capture home 6
-capture order 12
-capture expense 12
-capture stats 9
-capture cloud 9
-capture history 9
+capture order 60
+capture stats 45
+if [[ "$FOCUS" = true ]]; then exit 0; fi
+capture home 25
+capture expense 30
+capture cloud 30
+capture history 30
 xcrun simctl ui "$device" appearance dark
-capture dark 5
+capture dark 25
