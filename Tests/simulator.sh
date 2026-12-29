@@ -1,12 +1,5 @@
 set -euo pipefail
-device=$(xcrun simctl list devices available -j | python3 -c '
-import json,sys
-phones = [p for k,ps in json.load(sys.stdin)["devices"].items() if "iOS" in k for p in ps if p["name"].startswith("iPhone")]
-print(next((p for p in phones if p["name"] in ("iPhone 16 Pro", "iPhone 15 Pro")), phones[0])["udid"])')
-echo "$device"
-xcodebuild -quiet -project SFC.xcodeproj -scheme SFC -configuration Debug \
-  -destination "platform=iOS Simulator,id=$device" -derivedDataPath build build
-xcrun simctl bootstatus "$device" -b
+device="$DEVICE"
 xcrun simctl install "$device" build/Build/Products/Debug-iphonesimulator/SFC.app
 id=com.solhk.sfc
 mkdir screenshots

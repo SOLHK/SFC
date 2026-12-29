@@ -4,6 +4,11 @@ on:
     branches: [main]
     paths: ['SFC/**', 'SFC.xcodeproj/**', 'Tests/**', '.github/workflows/ios.yml']
   workflow_dispatch:
+    inputs:
+      screenshots:
+        description: Run only the iPhone preview on iOS 18
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -11,6 +16,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    if: ${{ !inputs.screenshots }}
     runs-on: macos-26-intel
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
@@ -23,7 +29,7 @@ jobs:
         run: |
           xcodebuild -version
           swiftc SFC/Ledger.swift SFC/Store.swift Tests/main.swift -o "$RUNNER_TEMP/check"
-          "$RUNNER_TEMP/check" "$RUNNER_TEMP/Ledger.json"
+          "$RUNNER_TEMP/check"
       - name: Build arm64 IPA
         run: |
           set -eo pipefail
@@ -46,9 +52,33 @@ jobs:
             *.ipa
             SHA256SUMS.txt
           if-no-files-found: error
-      - name: Run on iPhone Simulator
+  preview:
+    if: ${{ inputs.screenshots }}
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build iPhone simulator app
         run: |
-          bash Tests/simulator.sh
+          swiftc SFC/Ledger.swift SFC/Store.swift Tests/main.swift -o "$RUNNER_TEMP/check"
+          "$RUNNER_TEMP/check" "$RUNNER_TEMP/Ledger.json"
+          xcodebuild -quiet -project SFC.xcodeproj -scheme SFC -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO -derivedDataPath build build
+      - name: Boot iPhone
+        run: |
+          device=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          phones = json.load(sys.stdin)["devices"]["com.apple.CoreSimulator.SimRuntime.iOS-18-5"]
+          print(next(p for p in phones if p["name"] == "iPhone 16 Pro")["udid"])')
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+      - name: Capture screens
+        run: bash Tests/simulator.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:

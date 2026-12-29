@@ -30,7 +30,7 @@ swiftc SFC/Ledger.swift SFC/Store.swift Tests/main.swift -o /tmp/sfc-check
 /tmp/sfc-check
 ```
 
-[GitHub Actions](https://github.com/SOLHK/SFC/actions/workflows/ios.yml) 仅在源码、工程、测试或工作流变化时自动运行，也可以手动触发。检查账本和双端文件合并，构建 arm64 IPA，并用独立模拟器数据截取界面。跨设备 iCloud 传输需在已登录 iCloud 的真机上验证。
+[GitHub Actions](https://github.com/SOLHK/SFC/actions/workflows/ios.yml) 仅在源码、工程、测试或工作流变化时自动运行，也可以手动触发。默认检查账本和双端文件合并并构建 arm64 IPA。手动运行时勾选 screenshots 会单独验证模拟器界面，使用模拟数据，不重复打包。跨设备 iCloud 传输需在已登录 iCloud 的真机上验证。
 
 ## 设计参考
 
