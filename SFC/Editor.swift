@@ -56,7 +56,11 @@ struct Editor: View {
                 } footer: {
                     if (!money.isEmpty && units(money) == nil) || (ride && !km.isEmpty && units(km) == nil) {
                         Text("请输入大于 0 的数字，整数最多 7 位，小数最多 2 位。").foregroundStyle(.red)
-                    } else if ride, let income = units(money), let distance = units(km) {
+                    } else if kind.isMeal {
+                        Text("餐费单独统计，不扣减跑车净收入。")
+                    } else if !ride {
+                        Text("这笔费用计入跑车支出。")
+                    } else if let income = units(money), let distance = units(km) {
                         Text("每公里收入 ¥" + digits(Int((Double(income) * 100 / Double(distance)).rounded())))
                     }
                 }

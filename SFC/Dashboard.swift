@@ -45,6 +45,9 @@ struct Dashboard: View {
                     action(false)
                 }
                 DriveMetrics(totals: totals)
+                if totals.mealTotal > 0 {
+                    MealSummary(totals: totals, expanded: false)
+                }
                 HStack {
                     Text(isToday ? "今日流水" : "当日流水").font(.title3.bold())
                     Spacer()
@@ -104,8 +107,8 @@ struct JourneyCard: View {
             }
             .lineLimit(1).minimumScaleFactor(0.45)
             HStack(spacing: 18) {
-                amount("收入", totals.income)
-                amount("支出", totals.expense)
+                amount("订单收入", totals.income)
+                amount("跑车支出", totals.drivingExpense)
             }.padding(.top, 14)
         }
         .monospacedDigit()
@@ -139,6 +142,38 @@ private extension View {
             self.frame(maxWidth: .infinity, alignment: .leading)
             Color.clear.frame(width: 124, height: 1)
         }
+    }
+}
+
+struct MealSummary: View {
+    let totals: Totals
+    let expanded: Bool
+
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 8) {
+                Image(systemName: "fork.knife").foregroundStyle(.orange)
+                Text("餐费").font(.headline)
+                Text("不扣减净收入").font(.caption).foregroundStyle(.secondary)
+                Spacer(minLength: 4)
+                Text("¥" + digits(totals.mealTotal)).font(.headline).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.6)
+            }
+            if expanded {
+                Divider()
+                HStack {
+                    ForEach(Kind.allCases.filter(\.isMeal)) { kind in
+                        VStack(spacing: 4) {
+                            Text(kind.title).font(.caption).foregroundStyle(.secondary)
+                            Text("¥" + digits(totals.meals[kind, default: 0]))
+                                .font(.subheadline.weight(.medium)).monospacedDigit()
+                                .lineLimit(1).minimumScaleFactor(0.6)
+                        }.frame(maxWidth: .infinity)
+                    }
+                }
+            }
+        }
+        .padding(16).background(Color.surface, in: RoundedRectangle(cornerRadius: 19))
     }
 }
 

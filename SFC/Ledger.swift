@@ -3,6 +3,7 @@ import Foundation
 enum Kind: String, Codable, CaseIterable, Identifiable {
     case ride, breakfast, lunch, dinner, charge, fuel, toll, parking, other
     var id: Self { self }
+    var isMeal: Bool { self == .breakfast || self == .lunch || self == .dinner }
     var title: String {
         switch self {
         case .ride: return "顺风车"
@@ -63,9 +64,11 @@ struct Entry: Identifiable, Codable, Equatable {
 }
 
 struct Totals {
-    var count = 0, income = 0, expense = 0, distance = 0
+    var count = 0, income = 0, drivingExpense = 0, distance = 0
     var costs: [Kind: Int] = [:]
-    var net: Int { income - expense }
+    var meals: [Kind: Int] = [:]
+    var mealTotal: Int { meals.values.reduce(0, +) }
+    var net: Int { income - drivingExpense }
     var perKM: Int? { distance > 0 ? Int((Double(income) * 100 / Double(distance)).rounded()) : nil }
     init(_ entries: [Entry]) {
         for e in entries where !e.removed {
@@ -73,8 +76,10 @@ struct Totals {
                 count += 1
                 income += e.cents
                 distance += e.distance
+            } else if e.kind.isMeal {
+                meals[e.kind, default: 0] += e.cents
             } else {
-                expense += e.cents
+                drivingExpense += e.cents
                 costs[e.kind, default: 0] += e.cents
             }
         }

@@ -52,6 +52,7 @@ struct History: View {
                 List {
                     ForEach(groups.keys.sorted(by: >), id: \.self) { day in
                         let rows = groups[day] ?? []
+                        let totals = Totals(rows)
                         Section {
                             ForEach(rows) { row in
                                 EntryRow(row: row, draft: $draft)
@@ -61,7 +62,19 @@ struct History: View {
                             HStack {
                                 Text(day.label("M月d日  EEE"))
                                 Spacer()
-                                Text("合计 ¥" + digits(Totals(rows).net))
+                                if let filter {
+                                    let amount = rows.reduce(0) { $0 + $1.cents }
+                                    Text(filter.title + " ¥" + digits(amount))
+                                } else {
+                                    VStack(alignment: .trailing, spacing: 3) {
+                                        if totals.count > 0 || totals.drivingExpense > 0 {
+                                            Text("跑车净收入 ¥" + digits(totals.net))
+                                        }
+                                        if totals.mealTotal > 0 {
+                                            Text("餐费 ¥" + digits(totals.mealTotal))
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -101,15 +114,18 @@ struct Statistics: View {
                     Text("年").tag(Calendar.Component.year)
                 }.pickerStyle(.segmented).onChange(of: unit) { _ in date = Date() }
                 PeriodBar(date: $date, unit: unit)
-                JourneyCard(totals: totals, title: "净收入")
+                JourneyCard(totals: totals, title: "跑车净收入")
                 DriveMetrics(totals: totals)
+                if totals.mealTotal > 0 {
+                    MealSummary(totals: totals, expanded: true)
+                }
                 if rows.isEmpty {
                     Label("这段时间还没有记录", systemImage: "chart.bar").foregroundStyle(.secondary).padding()
-                } else {
+                } else if totals.count > 0 || totals.drivingExpense > 0 {
                     Trend(range: range, rows: rows, unit: unit)
-                    if totals.expense > 0 {
+                    if totals.drivingExpense > 0 {
                         VStack(alignment: .leading, spacing: 16) {
-                            Text("支出分类").font(.headline)
+                            Text("跑车支出分类").font(.headline)
                             ForEach(Kind.allCases.filter { totals.costs[$0] != nil }
                                 .sorted { totals.costs[$0, default: 0] > totals.costs[$1, default: 0] }) { k in
                                 let amount = totals.costs[k, default: 0]
@@ -120,7 +136,7 @@ struct Statistics: View {
                                         Spacer()
                                         Text("¥" + digits(amount)).monospacedDigit()
                                     }.font(.subheadline)
-                                    ProgressView(value: Double(amount), total: Double(totals.expense)).tint(k.tint)
+                                    ProgressView(value: Double(amount), total: Double(totals.drivingExpense)).tint(k.tint)
                                 }
                             }
                         }.padding(18).background(Color.surface, in: RoundedRectangle(cornerRadius: 19))
@@ -156,7 +172,7 @@ struct Trend: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Text("收支趋势").font(.headline)
+                Text("跑车收支趋势").font(.headline)
                 Spacer()
                 Text(unit == .year ? "按月 · 元" : "按日 · 元").font(.caption).foregroundStyle(.secondary)
             }
@@ -164,7 +180,7 @@ struct Trend: View {
             Chart(data) { item in
                 BarMark(x: .value("周期", String(item.id)), y: .value("金额", Double(item.totals.income) / 100), stacking: .unstacked)
                     .foregroundStyle(by: .value("类型", "收入")).position(by: .value("类型", "收入"), axis: .horizontal)
-                BarMark(x: .value("周期", String(item.id)), y: .value("金额", Double(item.totals.expense) / 100), stacking: .unstacked)
+                BarMark(x: .value("周期", String(item.id)), y: .value("金额", Double(item.totals.drivingExpense) / 100), stacking: .unstacked)
                     .foregroundStyle(by: .value("类型", "支出")).position(by: .value("类型", "支出"), axis: .horizontal)
             }
             .chartForegroundStyleScale(["收入": Color.ocean, "支出": Color.orange])
