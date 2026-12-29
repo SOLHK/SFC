@@ -160,17 +160,18 @@ struct Trend: View {
                 Spacer()
                 Text(unit == .year ? "按月 · 元" : "按日 · 元").font(.caption).foregroundStyle(.secondary)
             }
-            Chart(points) { item in
-                BarMark(x: .value("周期", item.id), y: .value("金额", Double(item.totals.income) / 100))
-                    .foregroundStyle(by: .value("类型", "收入")).position(by: .value("类型", "收入"))
-                BarMark(x: .value("周期", item.id), y: .value("金额", Double(item.totals.expense) / 100))
-                    .foregroundStyle(by: .value("类型", "支出")).position(by: .value("类型", "支出"))
+            let data = points
+            Chart(data) { item in
+                BarMark(x: .value("周期", String(item.id)), y: .value("金额", Double(item.totals.income) / 100), stacking: .unstacked)
+                    .foregroundStyle(by: .value("类型", "收入")).position(by: .value("类型", "收入"), axis: .horizontal)
+                BarMark(x: .value("周期", String(item.id)), y: .value("金额", Double(item.totals.expense) / 100), stacking: .unstacked)
+                    .foregroundStyle(by: .value("类型", "支出")).position(by: .value("类型", "支出"), axis: .horizontal)
             }
             .chartForegroundStyleScale(["收入": Color.ocean, "支出": Color.orange])
             .chartXAxis {
-                AxisMarks(values: .stride(by: unit == .month ? 5 : 1)) { tick in
+                AxisMarks(values: data.filter { unit != .month || $0.id == 1 || $0.id % 5 == 0 }.map { String($0.id) }) { tick in
                     AxisValueLabel {
-                        if let i = tick.as(Int.self), i > 0 {
+                        if let label = tick.as(String.self), let i = Int(label) {
                             Text(unit == .weekOfYear ? range.start.shift(.day, i-1).label("EEEEE") : String(i))
                         }
                     }

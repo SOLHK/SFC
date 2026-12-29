@@ -4,7 +4,6 @@ import json,sys
 phones = [p for k,ps in json.load(sys.stdin)["devices"].items() if "iOS" in k for p in ps if p["name"].startswith("iPhone")]
 print(next((p for p in phones if p["name"] in ("iPhone 16 Pro", "iPhone 15 Pro")), phones[0])["udid"])')
 echo "$device"
-xcrun simctl boot "$device"
 xcodebuild -quiet -project SFC.xcodeproj -scheme SFC -configuration Debug \
   -destination "platform=iOS Simulator,id=$device" -derivedDataPath build build
 xcrun simctl bootstatus "$device" -b
@@ -22,9 +21,10 @@ data=$(xcrun simctl get_app_container "$device" "$id" data)
 mkdir -p "$data/Library/Application Support"
 cp "$RUNNER_TEMP/Ledger.json" "$data/Library/Application Support/"
 capture home 6
-capture order 5
-capture expense 5
-capture stats 5
-capture history 5
+capture order 12
+capture expense 12
+capture stats 9
+capture cloud 9
+capture history 9
 xcrun simctl ui "$device" appearance dark
 capture dark 5

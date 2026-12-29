@@ -119,10 +119,13 @@ struct MainTabs: View {
         .onChange(of: phase) { if $0 == .active { updateDay() } }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in updateDay() }
         #if DEBUG && targetEnvironment(simulator)
-        .onAppear {
+        .task {
+            // A sheet needs a presenter already attached to the window.
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
             switch CommandLine.arguments.last {
             case "order": draft = Draft(kind: .ride, date: Date())
             case "expense": draft = Draft(kind: .charge, date: Date())
+            case "cloud": showCloud = true
             case "history": tab = 1
             case "stats": tab = 2
             default: break
