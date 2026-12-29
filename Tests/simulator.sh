@@ -17,14 +17,14 @@ capture() {
   xcrun simctl io "$device" screenshot "screenshots/$1.png"
   xcrun simctl terminate "$device" "$id"
 }
-capture empty 7
+capture empty 12
 data=$(xcrun simctl get_app_container "$device" "$id" data)
 mkdir -p "$data/Library/Application Support"
 cp "$RUNNER_TEMP/Ledger.json" "$data/Library/Application Support/"
-capture home 4
-capture order 3
-capture expense 3
-capture stats 3
-capture history 3
+capture home 6
+capture order 5
+capture expense 5
+capture stats 5
+capture history 5
 xcrun simctl ui "$device" appearance dark
-capture dark 3
+capture dark 5

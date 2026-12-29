@@ -34,7 +34,7 @@ jobs:
           app=Payload/SFC.app
           plutil -lint "$app/Info.plist"
           plutil -extract CFBundleDisplayName raw "$app/Info.plist"
-          xcrun lipo -verify_arch arm64 "$app/SFC"
+          xcrun lipo "$app/SFC" -verify_arch arm64
           test -f "$app/Assets.car"
           version=$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")
           zip -qry "SFC-$version-arm64-unsigned.ipa" Payload
