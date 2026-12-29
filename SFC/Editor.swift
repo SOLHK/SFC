@@ -33,21 +33,11 @@ struct Editor: View {
         NavigationStack {
             Form {
                 if !ride {
-                    Section {
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: 12) {
-                            ForEach(Kind.allCases.dropFirst(), id: \.self) { k in
-                                Button { kind = k } label: {
-                                    VStack(spacing: 6) {
-                                        Image(systemName: k.symbol).font(.title3)
-                                            .foregroundStyle(kind == k ? Color.white : k.tint)
-                                            .frame(width: 42, height: 42)
-                                            .background(kind == k ? k.tint : k.tint.opacity(0.1), in: Circle())
-                                        Text(k.title).font(.caption.weight(kind == k ? .bold : .regular))
-                                            .foregroundStyle(kind == k ? k.tint : Color.primary)
-                                    }.frame(maxWidth: .infinity).contentShape(Rectangle())
-                                }.buttonStyle(.plain).accessibilityAddTraits(kind == k ? .isSelected : [])
-                            }
-                        }.padding(.vertical, 5)
+                    Section("个人支出 · 不扣净收入") {
+                        categories(.personal, columns: 3)
+                    }
+                    Section("跑车支出 · 扣减净收入") {
+                        categories(.driving, columns: 4)
                     }
                 }
                 Section {
@@ -56,8 +46,8 @@ struct Editor: View {
                 } footer: {
                     if (!money.isEmpty && units(money) == nil) || (ride && !km.isEmpty && units(km) == nil) {
                         Text("请输入大于 0 的数字，整数最多 7 位，小数最多 2 位。").foregroundStyle(.red)
-                    } else if kind.isMeal {
-                        Text("餐费单独统计，不扣减跑车净收入。")
+                    } else if kind.group == .personal {
+                        Text("个人支出单独统计，不扣减跑车净收入。")
                     } else if !ride {
                         Text("这笔费用计入跑车支出。")
                     } else if let income = units(money), let distance = units(km) {
@@ -92,11 +82,31 @@ struct Editor: View {
                     Button("完成") { focus = nil }
                 }
             }
-            .onAppear { if !editing { focus = .amount } }
+            .onAppear { if ride && !editing { focus = .amount } }
             .alert("未能保存", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("知道了") { error = nil }
             } message: { Text(error ?? "") }
         }
+    }
+
+    private func categories(_ group: Kind.Group, columns: Int) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: columns), spacing: 12) {
+            ForEach(Kind.allCases.filter { $0.group == group }) { k in
+                Button {
+                    kind = k
+                    if !editing { focus = .amount }
+                } label: {
+                    VStack(spacing: 6) {
+                        Image(systemName: k.symbol).font(.title3)
+                            .foregroundStyle(kind == k ? Color.white : k.tint)
+                            .frame(width: 42, height: 42)
+                            .background(kind == k ? k.tint : k.tint.opacity(0.1), in: Circle())
+                        Text(k.title).font(.caption.weight(kind == k ? .bold : .regular))
+                            .foregroundStyle(kind == k ? k.tint : Color.primary)
+                    }.frame(maxWidth: .infinity).contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityAddTraits(kind == k ? .isSelected : [])
+            }
+        }.padding(.vertical, 5)
     }
 
     private func number(_ title: String, unit: String, text: Binding<String>, field: Field) -> some View {

@@ -45,6 +45,8 @@ extension Kind {
         case .breakfast: return "sunrise.fill"
         case .lunch: return "sun.max.fill"
         case .dinner: return "moon.stars.fill"
+        case .milkTea: return "cup.and.saucer.fill"
+        case .coffee: return "mug.fill"
         case .charge: return "bolt.fill"
         case .fuel: return "fuelpump.fill"
         case .toll: return "road.lanes"
@@ -58,6 +60,8 @@ extension Kind {
         case .breakfast: return .orange
         case .lunch: return .pink
         case .dinner: return .indigo
+        case .milkTea: return .mint
+        case .coffee: return .brown
         case .charge: return .green
         case .fuel: return .red
         case .parking: return .purple

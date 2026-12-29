@@ -45,8 +45,8 @@ struct Dashboard: View {
                     action(false)
                 }
                 DriveMetrics(totals: totals)
-                if totals.mealTotal > 0 {
-                    MealSummary(totals: totals, expanded: false)
+                if totals.personalTotal > 0 {
+                    PersonalSummary(totals: totals, expanded: false)
                 }
                 HStack {
                     Text(isToday ? "今日流水" : "当日流水").font(.title3.bold())
@@ -145,27 +145,27 @@ private extension View {
     }
 }
 
-struct MealSummary: View {
+struct PersonalSummary: View {
     let totals: Totals
     let expanded: Bool
 
     var body: some View {
         VStack(spacing: 12) {
             HStack(spacing: 8) {
-                Image(systemName: "fork.knife").foregroundStyle(.orange)
-                Text("餐费").font(.headline)
+                Image(systemName: "person.fill").foregroundStyle(.orange)
+                Text("个人支出").font(.headline)
                 Text("不扣减净收入").font(.caption).foregroundStyle(.secondary)
                 Spacer(minLength: 4)
-                Text("¥" + digits(totals.mealTotal)).font(.headline).monospacedDigit()
+                Text("¥" + digits(totals.personalTotal)).font(.headline).monospacedDigit()
                     .lineLimit(1).minimumScaleFactor(0.6)
             }
             if expanded {
                 Divider()
-                HStack {
-                    ForEach(Kind.allCases.filter(\.isMeal)) { kind in
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 12) {
+                    ForEach(Kind.allCases.filter { $0.group == .personal }) { kind in
                         VStack(spacing: 4) {
                             Text(kind.title).font(.caption).foregroundStyle(.secondary)
-                            Text("¥" + digits(totals.meals[kind, default: 0]))
+                            Text("¥" + digits(totals.personalExpenses[kind, default: 0]))
                                 .font(.subheadline.weight(.medium)).monospacedDigit()
                                 .lineLimit(1).minimumScaleFactor(0.6)
                         }.frame(maxWidth: .infinity)

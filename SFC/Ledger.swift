@@ -1,15 +1,26 @@
 import Foundation
 
 enum Kind: String, Codable, CaseIterable, Identifiable {
-    case ride, breakfast, lunch, dinner, charge, fuel, toll, parking, other
+    case ride, breakfast, lunch, dinner, milkTea, coffee, other, charge, fuel, toll, parking
     var id: Self { self }
-    var isMeal: Bool { self == .breakfast || self == .lunch || self == .dinner }
+
+    enum Group { case income, personal, driving }
+    var group: Group {
+        switch self {
+        case .ride: return .income
+        case .breakfast, .lunch, .dinner, .milkTea, .coffee, .other: return .personal
+        case .charge, .fuel, .toll, .parking: return .driving
+        }
+    }
+
     var title: String {
         switch self {
         case .ride: return "顺风车"
         case .breakfast: return "早餐"
         case .lunch: return "中餐"
         case .dinner: return "晚餐"
+        case .milkTea: return "奶茶"
+        case .coffee: return "咖啡"
         case .charge: return "充电"
         case .fuel: return "加油"
         case .toll: return "过路费"
@@ -66,19 +77,20 @@ struct Entry: Identifiable, Codable, Equatable {
 struct Totals {
     var count = 0, income = 0, drivingExpense = 0, distance = 0
     var costs: [Kind: Int] = [:]
-    var meals: [Kind: Int] = [:]
-    var mealTotal: Int { meals.values.reduce(0, +) }
+    var personalExpenses: [Kind: Int] = [:]
+    var personalTotal: Int { personalExpenses.values.reduce(0, +) }
     var net: Int { income - drivingExpense }
     var perKM: Int? { distance > 0 ? Int((Double(income) * 100 / Double(distance)).rounded()) : nil }
     init(_ entries: [Entry]) {
         for e in entries where !e.removed {
-            if e.kind == .ride {
+            switch e.kind.group {
+            case .income:
                 count += 1
                 income += e.cents
                 distance += e.distance
-            } else if e.kind.isMeal {
-                meals[e.kind, default: 0] += e.cents
-            } else {
+            case .personal:
+                personalExpenses[e.kind, default: 0] += e.cents
+            case .driving:
                 drivingExpense += e.cents
                 costs[e.kind, default: 0] += e.cents
             }

@@ -70,8 +70,8 @@ struct History: View {
                                         if totals.count > 0 || totals.drivingExpense > 0 {
                                             Text("跑车净收入 ¥" + digits(totals.net))
                                         }
-                                        if totals.mealTotal > 0 {
-                                            Text("餐费 ¥" + digits(totals.mealTotal))
+                                        if totals.personalTotal > 0 {
+                                            Text("个人支出 ¥" + digits(totals.personalTotal))
                                         }
                                     }
                                 }
@@ -116,8 +116,8 @@ struct Statistics: View {
                 PeriodBar(date: $date, unit: unit)
                 JourneyCard(totals: totals, title: "跑车净收入")
                 DriveMetrics(totals: totals)
-                if totals.mealTotal > 0 {
-                    MealSummary(totals: totals, expanded: true)
+                if totals.personalTotal > 0 {
+                    PersonalSummary(totals: totals, expanded: true)
                 }
                 if rows.isEmpty {
                     Label("这段时间还没有记录", systemImage: "chart.bar").foregroundStyle(.secondary).padding()
